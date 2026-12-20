@@ -63,7 +63,8 @@ type GenericMissingMiddlewareError =
 /**
  * Human-readable type error emitted when a middleware tag is missing from `L`.
  */
-type MissingMiddlewareError<Id> = [Id] extends [never] ? GenericMissingMiddlewareError
+type MissingMiddlewareError<Id> = 0 extends (1 & Id) ? never
+  : [Id] extends [never] ? GenericMissingMiddlewareError
   : Id extends any ? [MiddlewareName<Id>] extends [never] ? GenericMissingMiddlewareError
     : `Missing implementation for middleware ${MiddlewareName<
       Id

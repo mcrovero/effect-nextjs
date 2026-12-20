@@ -73,11 +73,22 @@ describe("Middleware implementation missing", () => {
         >
       >()
       assertType<Equals<Parameters<typeof emptyPage.middleware<typeof DynamicMiddleware>>[0], ExpectedGenericError>>()
+      assertType<
+        Equals<
+          Parameters<typeof emptyPage.middleware<NextMiddleware.TagClassAny>>[0],
+          NextMiddleware.TagClassAny
+        >
+      >()
+      assertType<Equals<Parameters<typeof emptyPage.middleware<any>>[0], any>>()
       const _userOnlyPage = Next.make("UserOnly", Layer.succeed(CurrentUser, { id: "1", name: "Alice" }))
       assertType<Equals<Parameters<typeof _userOnlyPage.middleware<typeof AuthMiddleware>>[0], ExpectedAuthError>>()
       assertType<Equals<Parameters<typeof authOnlyPage.middleware<typeof AuthMiddleware>>[0], typeof AuthMiddleware>>()
 
       authOnlyPage.middleware(AuthMiddleware)
+      emptyPage.middleware(
+        // @ts-expect-error literal error message must not be accepted when M falls back to TagClassAny
+        "Missing middleware implementation - provide its Layer in Next.make or Next.makeWithRuntime"
+      )
       otherOnlyPage.middleware(
         // @ts-expect-error AuthMiddleware implementation is missing from OtherLive
         AuthMiddleware
