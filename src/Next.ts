@@ -51,6 +51,26 @@ interface AnyWithProps {
 type LayerSuccess<L> = L extends Layer.Layer<infer ROut, any, any> ? ROut : never
 
 /**
+ * Extracts the string name of a middleware identifier when it is a non-empty literal.
+ */
+type MiddlewareName<Id> = Id extends { readonly Id: infer Name extends string }
+  ? (string extends Name ? never : "" extends Name ? never : Name)
+  : never
+
+type GenericMissingMiddlewareError =
+  "Missing middleware implementation - provide its Layer in Next.make or Next.makeWithRuntime"
+
+/**
+ * Human-readable type error emitted when a middleware tag is missing from `L`.
+ */
+type MissingMiddlewareError<Id> = [Id] extends [never] ? GenericMissingMiddlewareError
+  : Id extends any ? [MiddlewareName<Id>] extends [never] ? GenericMissingMiddlewareError
+    : `Missing implementation for middleware ${MiddlewareName<
+      Id
+    >} - provide its Layer in Next.make or Next.makeWithRuntime`
+  : never
+
+/**
  * @since 0.5.0
  * @category models
  */
@@ -74,7 +94,8 @@ export interface Next<
    * the environment provided by `L`.
    */
   middleware<M extends NextMiddleware.TagClassAny>(
-    middleware: Context_.Tag.Identifier<M> extends LayerSuccess<L> ? M : never
+    middleware: Context_.Tag.Identifier<M> extends LayerSuccess<L> ? M
+      : MissingMiddlewareError<Exclude<Context_.Tag.Identifier<M>, LayerSuccess<L>>>
   ): Next<Tag, L, Middleware | M>
 
   /**
